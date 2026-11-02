@@ -15,9 +15,12 @@ A plugin to insert photos from your [Immich](https://immich.app/) server into yo
 
 ## Installation
 
-1. Install the plugin in Obsidian Community Plugins (or place files in `.obsidian/plugins/immich/`)
-2. Enable the plugin
-3. Configure your Immich server details in Settings
+The plugin is not in the Community Plugins directory yet. Install it manually:
+
+1. Build it (see [Development](#development)) or download `main.js`, `manifest.json` and `styles.css` from a GitHub release.
+2. Copy those three files to `<your vault>/.obsidian/plugins/immich/` (create the folder if needed).
+3. In Obsidian: Settings → Community plugins → enable **Immich** (reload the list or restart Obsidian if it does not show up).
+4. Configure your Immich server details in the plugin settings.
 
 ## Setup
 
@@ -36,24 +39,23 @@ A plugin to insert photos from your [Immich](https://immich.app/) server into yo
     - **Prefer local URL**: Toggle to try local first, then fallback to remote
 
 3. **Choose how to insert photos**:
-    - **Download images locally** (ON): Downloads photos to your vault
+    - **Download images locally** (ON): Downloads photos to your vault, using Obsidian's attachment folder setting
     - **Download images locally** (OFF): Links directly to Immich
 
 ## Usage
 
 1. Open your Obsidian note
 2. Run command: "Insert Immich Photo"
-3. The modal shows photos from today's date (detected from note's front matter)
+3. The modal shows photos from the note's date (detected from front matter, otherwise today)
 4. Photos are grouped by year - see memories from past years
 5. Click a photo to insert it into your note
 
 ### Codeblock: immichMemories
 
-Embed memories for the note's date (from front matter `created`/`date`/`title`):
+Embed memories for the note's date:
 
 ````markdown
 ```immichMemories
-
 ```
 ````
 
@@ -61,23 +63,49 @@ Photos load from that calendar day across years and group by year. Click a photo
 
 ## Front Matter
 
-The plugin automatically detects the date from your note's front matter:
+The plugin detects the date from your note's front matter:
 
 ```yaml
 ---
 created: 2025-12-18
-title: My Daily Note
 ---
-````
+```
 
-The plugin will show all photos taken on December 18th from any year. Supported front matter keys (precedence): `title`, `created`, `date`
+The plugin will show all photos taken on December 18th from any year. Supported front matter keys, in order of precedence: `title`, `created`, `date`. Without any of them, today's date is used.
+
+## Troubleshooting
+
+-   **No thumbnails or timeouts**: check that the local URL is reachable; outside your network, make sure the remote URL works and its SSL certificate is valid.
+-   **Authorization error**: check that the API key still exists in Immich and was pasted without extra spaces.
+-   **Wrong or missing date**: add `created` or `date` to the front matter (note that `title` wins if it is set).
+-   **Downloads not saved**: check Obsidian's attachment folder setting and write access to the vault.
+
+Your API key is stored in `.obsidian/plugins/immich/data.json` inside your vault. Treat it as a secret if you sync or share the vault. Use HTTPS for the remote URL.
 
 ## Development
 
 ```bash
 npm install
+npm run build   # typecheck + production bundle -> main.js
+npm run dev     # rebuild on every change
+```
+
+To install your build into the vault, run the following, then toggle the plugin off and on in Obsidian:
+
+```bash
+npm run deploy   # build + copy main.js, manifest.json, styles.css to ~/sync/obsidian/.obsidian/plugins/immich/
+```
+
+For a different vault, edit the path in the `deploy` script in `package.json`. Copy only these three files: `data.json` in that folder holds your settings and API key.
+
+### Releasing
+
+```bash
+npm version 1.0.1   # updates manifest.json and versions.json, tags 1.0.1 (no "v" prefix)
 npm run build
 ```
+
+Create a GitHub release for the tag and attach `main.js`, `manifest.json` and `styles.css`.
 
 ## License
 
@@ -91,7 +119,3 @@ GPL-3.0 license
 
 -   Original plugin: [obsidian-google-photos](https://github.com/alangrainger/obsidian-google-photos) by Alan Grainger
 -   Loading spinner from [loading.io](https://loading.io/)
-
-```
-
-```
