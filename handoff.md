@@ -3,9 +3,8 @@
 ## Stan
 
 - Gałąź `main`: `47fe443`, dokumentacja i `npm run deploy`.
-- Gałąź `fix/review-findings`: `c0da57d` (poprawki z review), `31b1bf0` (okno podglądu). Jeszcze niezmergowana do `main`.
-- Vault `~/sync/obsidian` ma wgraną wersję z `fix/review-findings` (deploy 2026-11-02 18:35). Czeka na test autora w Obsidianie.
-- Powrót do starej wersji: `git switch main && npm run deploy`.
+- Gałąź `fix/review-findings`: `c0da57d` (poprawki z review), `31b1bf0` (okno podglądu). Zmergowana do `main` (fast-forward) 2026-11-02.
+- Vault `~/sync/obsidian` ma wgraną tę wersję (deploy 2026-11-02 18:35). Autor przetestował ją w Obsidianie: działa.
 
 ## Zmiany na `main` (`47fe443`)
 
@@ -45,14 +44,12 @@
 - `npm run build` przechodzi.
 - Test logiki dat (`takenAt`, `convertImmichAsset`, `getNoteDate`) przeszedł. Był jednorazowy, w scratchpadzie, i nie jest w repo, bo projekt nie ma infrastruktury testów.
 - Na serwerze autora sprawdzone `curl`: `/api/memories`, format `localDateTime`, `thumbnail?size=preview` (200). Autor potwierdził, że działa `immich.bobiko.pl/photos/<id>`.
-- **Niesprawdzone w Obsidianie:** wygląd okna podglądu, przycisk otwierający przeglądarkę (`window.open`), fallback poza domem po zmianach.
+- Autor przetestował w Obsidianie i potwierdził, że działa (2026-11-02).
 - `npm run lint` zgłasza 33 błędy stylu (`space-before-function-paren`), które były wcześniej. Nie poprawiane.
 
 ## Do zrobienia
 
-1. Autor testuje w Obsidianie: codeblock, podgląd, „Otwórz w Immich”, komenda „Insert Immich Photo”, działanie poza domem.
-2. Po pozytywnym teście: merge `fix/review-findings` do `main`.
-3. Opcjonalnie:
+1. Opcjonalnie:
    - usunąć `MIGRATION_SUMMARY.md` i `.github/ISSUE_TEMPLATE/new-issue.md` (pozostałości po upstreamie),
    - poprawić `versions.json` (brak `1.0.0`),
    - zaktualizować `IMMICH_FORK.md` (wspomina nieużywany już `/api/search/metadata`),
