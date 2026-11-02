@@ -161,3 +161,21 @@
   color: var(--text-warning);
   font-weight: 500;
 }
+
+/* Photo preview modal (codeblock click) */
+.immich-preview-modal {
+  width: auto;
+  max-width: calc(100vw - 50px);
+}
+
+.immich-preview-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 200px);
+  margin: 0 auto;
+}
+
+.immich-preview-open {
+  display: block;
+  margin: var(--size-4-3) auto 0;
+}

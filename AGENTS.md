@@ -27,7 +27,7 @@ Potem w Obsidianie: Ustawienia → Community plugins → wyłącz i włącz Immi
 - `src/photosApi.ts`: wszystkie wywołania Immich, auth nagłówkiem `x-api-key`. Każde żądanie, także miniatury (`getThumbnail`), idzie przez `requestRaw` z fallbackiem lokalny/zdalny; ostatni działający URL jest próbowany jako pierwszy. Requesty idą przez `requestUrl` z Obsidiana, bo omija CORS.
 - `src/renderer.ts`: grid miniatur i wspólne helpery (`groupByYear`, `yearLabel`, `linkMarkdown`).
 - `src/photoModal.ts`: `PickerModal` (nazwa historyczna z Google Picker API) to modal wyboru zdjęć z grupowaniem po roku.
-- `src/codeblockProcessor.ts`: galeria wspomnień w notatce.
+- `src/codeblockProcessor.ts`: galeria wspomnień w notatce. Kliknięcie otwiera `PhotoPreviewModal` (`photoModal.ts`): podgląd `size=preview` tylko w pamięci i przycisk do UI Immich. Autor nie chce zapisywać zdjęć w vaulcie przy przeglądaniu.
 - `src/settings.ts`: ustawienia i `DEFAULT_SETTINGS`.
 
 Dwie pułapki Immich API, na których opiera się kod:

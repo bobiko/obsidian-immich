@@ -3,11 +3,48 @@ import {
   Editor,
   MarkdownView,
   Modal,
-  Notice
+  Notice,
+  moment
 } from 'obsidian'
 import { GridView, ThumbnailImage, groupByYear, yearLabel, linkMarkdown } from './renderer'
 import ImmichPlugin from './main'
 import { handlebarParse } from './handlebars'
+import { ImmichMediaItem } from './photosApi'
+
+/**
+ * Large preview of one photo, loaded from Immich into memory only (nothing is saved to the vault)
+ */
+export class PhotoPreviewModal extends Modal {
+  plugin: ImmichPlugin
+  item: ImmichMediaItem
+  blobUrl?: string
+
+  constructor(app: App, plugin: ImmichPlugin, item: ImmichMediaItem) {
+    super(app)
+    this.plugin = plugin
+    this.item = item
+  }
+
+  async onOpen() {
+    this.modalEl.addClass('immich-preview-modal')
+    this.titleEl.setText(moment(this.item.mediaMetadata.creationTime).format('YYYY-MM-DD HH:mm'))
+    const img = this.contentEl.createEl('img', { cls: 'immich-preview-img', attr: { alt: 'Ładowanie...' } })
+    this.contentEl.createEl('button', { text: 'Otwórz w Immich', cls: 'mod-cta immich-preview-open' })
+      .addEventListener('click', () => window.open(this.item.productUrl))
+    try {
+      this.blobUrl = URL.createObjectURL(new Blob([await this.plugin.photosApi.getThumbnail(this.item.id, 'preview')]))
+      img.src = this.blobUrl
+    } catch (e) {
+      console.error('[Immich] Preview error:', e)
+      img.alt = 'Nie udało się wczytać podglądu: ' + (e as Error).message
+    }
+  }
+
+  onClose() {
+    if (this.blobUrl) URL.revokeObjectURL(this.blobUrl)
+    this.contentEl.empty()
+  }
+}
 
 export class PhotosModal extends Modal {
   plugin: ImmichPlugin

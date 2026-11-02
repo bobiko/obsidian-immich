@@ -59,7 +59,7 @@ Embed memories for the note's date:
 ```
 ````
 
-Photos load from that calendar day across years and group by year. Click a photo to insert a text link to it in Immich.
+Photos load from that calendar day across years and group by year. Click a photo to open a large preview (loaded from Immich, nothing is saved to the vault) with an "Otwórz w Immich" button that opens it in the browser.
 
 ## Front Matter
 

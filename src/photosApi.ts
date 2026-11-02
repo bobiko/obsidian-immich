@@ -156,8 +156,8 @@ export default class PhotosApi {
   /**
    * Thumbnail bytes, fetched with the API key and the local/remote fallback
    */
-  async getThumbnail(assetId: string): Promise<ArrayBuffer> {
-    const { resp } = await this.requestRaw(`/api/assets/${assetId}/thumbnail?size=thumbnail`)
+  async getThumbnail(assetId: string, size: 'thumbnail' | 'preview' = 'thumbnail'): Promise<ArrayBuffer> {
+    const { resp } = await this.requestRaw(`/api/assets/${assetId}/thumbnail?size=${size}`)
     return resp.arrayBuffer
   }
 

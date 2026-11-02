@@ -1,7 +1,8 @@
-import { moment, TFile, MarkdownView, MarkdownPostProcessorContext, MarkdownRenderChild } from 'obsidian'
+import { TFile, MarkdownPostProcessorContext, MarkdownRenderChild } from 'obsidian'
 import ImmichPlugin from './main'
 import { ImmichMediaItem } from './photosApi'
-import { groupByYear, yearLabel, linkMarkdown } from './renderer'
+import { groupByYear, yearLabel } from './renderer'
+import { PhotoPreviewModal } from './photoModal'
 
 export default class CodeblockProcessor {
   plugin: ImmichPlugin
@@ -62,15 +63,7 @@ export default class CodeblockProcessor {
       this.blobUrls.push(blobUrl)
       img.src = blobUrl
       img.style.cursor = 'pointer'
-      img.onclick = () => {
-        const editor = this.plugin.app.workspace.getActiveViewOfType(MarkdownView)?.editor
-        if (editor) {
-          const pos = editor.getCursor()
-          const md = linkMarkdown(item.productUrl, moment(item.mediaMetadata.creationTime))
-          editor.replaceRange(md, pos)
-          editor.setCursor({ line: pos.line, ch: pos.ch + md.length })
-        }
-      }
+      img.onclick = () => new PhotoPreviewModal(this.plugin.app, this.plugin, item).open()
     } catch (e) {
       console.error('[Immich] Thumbnail error:', e)
       img.alt = 'Błąd miniatury'
