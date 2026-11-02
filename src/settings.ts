@@ -1,12 +1,5 @@
 import { App, PluginSettingTab, Setting } from 'obsidian'
-import { FolderSuggest } from './suggesters/FolderSuggester'
 import ImmichPlugin from './main'
-
-export enum GetDateFromOptions {
-  NOTE_TITLE = 'Note\'s title',
-  FRONT_MATTER = 'Note\'s front matter',
-  USE_TODAY = 'Use today\'s date',
-}
 
 export interface ImmichSettings {
   // Immich connection
@@ -15,22 +8,8 @@ export interface ImmichSettings {
   immichApiKey: string; // Immich API key (x-api-key)
   preferLocal: boolean; // try local first, fallback to remote
   downloadImages: boolean; // true = download, false = link only
-  thumbnailWidth: number;
-  thumbnailHeight: number;
   filename: string;
   thumbnailMarkdown: string;
-  locationOption: string;
-  locationFolder: string;
-  locationSubfolder: string;
-  convertPastedLink: boolean; // Monitor paste events for photo links
-  // Legacy settings kept for compatibility but no longer used for filtering
-  defaultToDailyPhotos: boolean;
-  getDateFrom: GetDateFromOptions;
-  getDateFromFrontMatterKey: string;
-  getDateFromFormat: string;
-  showPhotosInDateRange: boolean;
-  showPhotosXDaysPast: number;
-  showPhotosXDaysFuture: number;
 }
 
 export const DEFAULT_SETTINGS: ImmichSettings = {
@@ -39,22 +18,8 @@ export const DEFAULT_SETTINGS: ImmichSettings = {
   immichApiKey: '',
   preferLocal: true,
   downloadImages: true,
-  thumbnailWidth: 400,
-  thumbnailHeight: 280,
   filename: 'YYYY-MM-DD[_immich_]HHmmss[.jpg]',
-  thumbnailMarkdown: '[![]({{local_thumbnail_link}})]({{immich_photo_url}}) ',
-  locationOption: 'note',
-  locationFolder: '',
-  locationSubfolder: 'photos',
-  convertPastedLink: true,
-  // Legacy settings - kept for compatibility but no longer functional
-  defaultToDailyPhotos: true,
-  getDateFrom: GetDateFromOptions.NOTE_TITLE,
-  getDateFromFrontMatterKey: 'date',
-  getDateFromFormat: 'YYYY-MM-DD',
-  showPhotosInDateRange: false,
-  showPhotosXDaysPast: 7,
-  showPhotosXDaysFuture: 1
+  thumbnailMarkdown: '[![]({{local_thumbnail_link}})]({{immich_photo_url}}) '
 }
 
 export class ImmichSettingTab extends PluginSettingTab {
@@ -91,22 +56,13 @@ export class ImmichSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Download images locally')
-      .setDesc('Enabled: downloads photos to vault. Disabled: inserts only a link to Immich.')
+      .setDesc('Enabled: saves a thumbnail to the vault and inserts it with a link to Immich. Disabled: inserts only a text link to the photo in Immich (images from Immich cannot be embedded directly, they need the API key).')
       .addToggle(toggle => toggle
         .setValue(this.plugin.settings.downloadImages)
         .onChange(async (value) => {
           this.plugin.settings.downloadImages = value
           await this.plugin.saveSettings()
         }))
-
-    /**
-     * Show or hide a setting item
-     * @param {Setting} setting
-     * @param {boolean} visible
-     */
-    const setVisible = (setting: Setting, visible: boolean) => {
-      setting.settingEl.style.display = visible ? 'flex' : 'none'
-    }
 
     /*
      Immich connection
@@ -156,29 +112,9 @@ export class ImmichSettingTab extends PluginSettingTab {
      */
 
     new Setting(containerEl)
-      .setName('Thumbnail settings')
+      .setName('Downloaded thumbnails')
       .setHeading()
-      .setDesc('Configure the locally-saved thumbnail images. Images will fit within these dimensions while keeping the original aspect ratio.')
-    new Setting(containerEl)
-      .setName('Thumbnail width')
-      .setDesc('Maximum width of the locally-saved thumbnail image in pixels')
-      .addText(text => text
-        .setPlaceholder(DEFAULT_SETTINGS.thumbnailWidth.toString())
-        .setValue(this.plugin.settings.thumbnailWidth.toString())
-        .onChange(async value => {
-          this.plugin.settings.thumbnailWidth = +value
-          await this.plugin.saveSettings()
-        }))
-    new Setting(containerEl)
-      .setName('Thumbnail height')
-      .setDesc('Maximum height of the locally-saved thumbnail image in pixels')
-      .addText(text => text
-        .setPlaceholder(DEFAULT_SETTINGS.thumbnailHeight.toString())
-        .setValue(this.plugin.settings.thumbnailHeight.toString())
-        .onChange(async value => {
-          this.plugin.settings.thumbnailHeight = +value
-          await this.plugin.saveSettings()
-        }))
+      .setDesc('Used when "Download images locally" is on. Thumbnails are saved to the attachment folder set in Obsidian (Files and links → Default location for new attachments).')
     new Setting(containerEl)
       .setName('Image filename format')
       .addText(text => text
@@ -210,54 +146,6 @@ export class ImmichSettingTab extends PluginSettingTab {
         setting.descEl.createEl('br')
         setting.descEl.appendText('The date used is the "photo taken" date from the photo\'s metadata rather than the current date/time.')
       })
-    const locationOptionEl = new Setting(this.containerEl)
-    const locationFolderEl = new Setting(this.containerEl)
-      .setName('Thumbnail image folder')
-      .setDesc('Thumbnails will be saved to this folder')
-      .addSearch(search => {
-        new FolderSuggest(search.inputEl)
-        search.setPlaceholder('Path/For/Thumbnails')
-          .setValue(this.plugin.settings.locationFolder)
-          .onChange(async value => {
-            this.plugin.settings.locationFolder = value.trim()
-            await this.plugin.saveSettings()
-          })
-      })
-    const locationSubfolderEl = new Setting(this.containerEl)
-      .setName('Subfolder name')
-      .setDesc('If your current note is in "Journal/Daily" and you set the subfolder name to "photos", the thumbnails will be saved in "Journal/Daily/photos".')
-      .addText(text => {
-        text
-          .setPlaceholder('photos')
-          .setValue(this.plugin.settings.locationSubfolder)
-          .onChange(async value => {
-            // Strip leading/trailing slashes
-            this.plugin.settings.locationSubfolder = value.trim().replace(/^[\\/]+/, '').replace(/[\\/]+$/, '')
-            await this.plugin.saveSettings()
-          })
-      })
-    locationOptionEl
-      .setName('Location to save thumbnails')
-      .setDesc('Where the local thumbnail images will be saved')
-      .addDropdown(dropdown => {
-        dropdown
-          .addOption('note', 'Same folder as the note')
-          .addOption('subfolder', 'In a subfolder of the current note')
-          .addOption('specified', 'In a specific folder')
-          .setValue(this.plugin.settings.locationOption)
-          .onChange(async value => {
-            // Show or hide the folder input field, depending on the choice
-            setVisible(locationFolderEl, value === 'specified')
-            setVisible(locationSubfolderEl, value === 'subfolder')
-            this.plugin.settings.locationOption = value
-            await this.plugin.saveSettings()
-          })
-      })
-      .then(() => {
-        // Set the default visibility for the folder input field
-        setVisible(locationFolderEl, this.plugin.settings.locationOption === 'specified')
-        setVisible(locationSubfolderEl, this.plugin.settings.locationOption === 'subfolder')
-      })
     new Setting(containerEl)
       .setName('Inserted Markdown')
       .setDesc('This will be the text inserted when adding a thumbnail. You can use these variables:')
@@ -271,7 +159,7 @@ export class ImmichSettingTab extends PluginSettingTab {
       .then(setting => {
         const ul = setting.descEl.createEl('ul')
         ul.createEl('li').setText('local_thumbnail_link - The path to the locally saved thumbnail image')
-        ul.createEl('li').setText('immich_photo_url - The URL to the original Immich asset')
+        ul.createEl('li').setText('immich_photo_url - Link to the photo in the Immich web app (remote URL if set)')
         ul.createEl('li').setText('immich_photo_desc - The description/caption from Immich')
         ul.createEl('li').setText('taken_date - The date the photo was taken')
         ul.createEl('li').setText('immich_base_url - Advanced variable, Immich API base URL used')

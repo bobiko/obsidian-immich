@@ -23,22 +23,24 @@ Potem w Obsidianie: Ustawienia → Community plugins → wyłącz i włącz Immi
 
 ## Architektura
 
-- `src/main.ts`: rejestruje komendę `insert-immich-photo`, codeblocki `immichMemories` i `photos` (ten drugi to pozostałość po Google Photos, obsługiwany przez ten sam `CodeblockProcessor`), zakładkę ustawień.
-- `src/photosApi.ts`: wszystkie wywołania Immich. Auth nagłówkiem `x-api-key`. Każde żądanie próbuje kolejno URL lokalny i zdalny (kolejność wg `preferLocal`). Requesty idą przez `requestUrl` z Obsidiana, bo omija CORS; `fetch` z przeglądarki do Immich nie przejdzie.
-- `src/renderer.ts`: miniatury pobierane przez `requestUrl` z kluczem API i podstawiane jako blob URL, bo `<img src>` nie wyśle nagłówka `x-api-key`.
+- `src/main.ts`: rejestruje komendę `insert-immich-photo`, codeblock `immichMemories`, zakładkę ustawień. `getNoteDate()` to jedyne miejsce wykrywania daty notatki: pierwszy klucz front matter z `title` → `created` → `date`, który zaczyna się od `YYYY-MM-DD`; brak daty = dzisiejsza.
+- `src/photosApi.ts`: wszystkie wywołania Immich, auth nagłówkiem `x-api-key`. Każde żądanie, także miniatury (`getThumbnail`), idzie przez `requestRaw` z fallbackiem lokalny/zdalny; ostatni działający URL jest próbowany jako pierwszy. Requesty idą przez `requestUrl` z Obsidiana, bo omija CORS.
+- `src/renderer.ts`: grid miniatur i wspólne helpery (`groupByYear`, `yearLabel`, `linkMarkdown`).
 - `src/photoModal.ts`: `PickerModal` (nazwa historyczna z Google Picker API) to modal wyboru zdjęć z grupowaniem po roku.
 - `src/codeblockProcessor.ts`: galeria wspomnień w notatce.
 - `src/settings.ts`: ustawienia i `DEFAULT_SETTINGS`.
 
-Data notatki: modal i codeblock biorą ją z front matter w kolejności `title` → `created` → `date`, w przeciwnym razie dzisiejsza. Ustawienia `getDateFrom*` i `ImmichPlugin.getNoteDate()` zostały po upstreamie i filtrowania nie sterują.
+Dwie pułapki Immich API, na których opiera się kod:
 
-Endpointy Immich: `GET /api/memories?for=YYYY-MM-DD`, `POST /api/search/metadata`, `GET /api/assets/{id}/thumbnail`, `GET /api/assets/{id}/original`.
+- Każdy URL zasobu Immich (`/api/assets/...`) wymaga `x-api-key`. Obrazek osadzony w notatce (`![](...)`) albo `<img src>` nie wyśle nagłówka, więc się nie wyświetli. Dlatego miniatury idą przez `requestUrl` jako blob URL, tryb bez pobierania wstawia link tekstowy, a `immich_photo_url` wskazuje UI webowe (`/photos/{id}`) na zdalnym URL.
+- `localDateTime` to lokalny czas zrobienia zdjęcia zapisany z sufiksem `Z`. Czytaj go przez `takenAt()` (`moment.utc`); `moment(localDateTime)` przesuwa wieczorne zdjęcia na następny dzień.
+
+Endpointy Immich: `GET /api/memories?for=YYYY-MM-DD`, `GET /api/assets/{id}/thumbnail`.
 
 ## Pozostałości po upstreamie
 
-Niezweryfikowane jako potrzebne, kandydaci do usunięcia przy okazji:
+Kandydaci do usunięcia przy okazji:
 
-- `src/oauth.ts`: pusty stub, nieimportowany.
 - `MIGRATION_SUMMARY.md`: opisuje migrację Google Photos → Picker API, nie dotyczy Immich.
 - `.github/ISSUE_TEMPLATE/new-issue.md`: tekst autora upstreamu ("no one is maintaining this plugin").
 - `versions.json`: wersje upstreamu (1.1.0–2.0.0), brak w nim obecnej `1.0.0`.

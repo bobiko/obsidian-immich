@@ -39,8 +39,8 @@ The plugin is not in the Community Plugins directory yet. Install it manually:
     - **Prefer local URL**: Toggle to try local first, then fallback to remote
 
 3. **Choose how to insert photos**:
-    - **Download images locally** (ON): Downloads photos to your vault, using Obsidian's attachment folder setting
-    - **Download images locally** (OFF): Links directly to Immich
+    - **Download images locally** (ON): Saves a thumbnail to your vault (Obsidian's attachment folder setting) and links it to the photo in Immich
+    - **Download images locally** (OFF): Inserts a text link to the photo in Immich. Immich images cannot be embedded directly, because Immich requires the API key
 
 ## Usage
 
@@ -59,7 +59,7 @@ Embed memories for the note's date:
 ```
 ````
 
-Photos load from that calendar day across years and group by year. Click a photo to insert a link to Immich.
+Photos load from that calendar day across years and group by year. Click a photo to insert a text link to it in Immich.
 
 ## Front Matter
 
@@ -71,13 +71,13 @@ created: 2025-12-18
 ---
 ```
 
-The plugin will show all photos taken on December 18th from any year. Supported front matter keys, in order of precedence: `title`, `created`, `date`. Without any of them, today's date is used.
+The plugin will show all photos taken on December 18th from any year. Supported front matter keys, in order of precedence: `title`, `created`, `date`. The first one that starts with a `YYYY-MM-DD` date wins, so `title: My Daily Note` is skipped and `created: 2025-12-18T10:00` works. Without any of them, today's date is used.
 
 ## Troubleshooting
 
 -   **No thumbnails or timeouts**: check that the local URL is reachable; outside your network, make sure the remote URL works and its SSL certificate is valid.
 -   **Authorization error**: check that the API key still exists in Immich and was pasted without extra spaces.
--   **Wrong or missing date**: add `created` or `date` to the front matter (note that `title` wins if it is set).
+-   **Wrong or missing date**: add `created` or `date` to the front matter (a `title` that is a date wins over them).
 -   **Downloads not saved**: check Obsidian's attachment folder setting and write access to the vault.
 
 Your API key is stored in `.obsidian/plugins/immich/data.json` inside your vault. Treat it as a secret if you sync or share the vault. Use HTTPS for the remote URL.

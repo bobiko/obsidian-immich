@@ -1,6 +1,6 @@
 import { MarkdownView, Plugin, Editor, moment, TFile } from 'obsidian'
 import PhotosApi from './photosApi'
-import { ImmichSettingTab, ImmichSettings, DEFAULT_SETTINGS, GetDateFromOptions } from './settings'
+import { ImmichSettingTab, ImmichSettings, DEFAULT_SETTINGS } from './settings'
 import { PickerModal } from './photoModal'
 import CodeblockProcessor from './codeblockProcessor'
 
@@ -15,19 +15,11 @@ export default class ImmichPlugin extends Plugin {
 
     this.addSettingTab(new ImmichSettingTab(this.app, this))
 
-    // Codeblock handler
-    this.registerMarkdownCodeBlockProcessor('photos', (source, el, context) => {
-      const file = app.vault.getAbstractFileByPath(context.sourcePath)
-      if (file instanceof TFile) {
-        new CodeblockProcessor(this, source, el, file)
-      }
-    })
-
     // Immich memories codeblock: ```immichMemories```
     this.registerMarkdownCodeBlockProcessor('immichMemories', (source, el, context) => {
-      const file = app.vault.getAbstractFileByPath(context.sourcePath)
+      const file = this.app.vault.getAbstractFileByPath(context.sourcePath)
       if (file instanceof TFile) {
-        new CodeblockProcessor(this, source, el, file)
+        new CodeblockProcessor(this, el, file, context)
       }
     })
 
@@ -35,15 +27,9 @@ export default class ImmichPlugin extends Plugin {
       id: 'insert-immich-photo',
       name: 'Insert Immich Photo',
       editorCallback: (editor: Editor, view: MarkdownView) => {
-        const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView)
-        if (markdownView) {
-          new PickerModal(this.app, this, editor, view).open()
-        }
+        new PickerModal(this.app, this, editor, view).open()
       }
     })
-  }
-
-  onunload() {
   }
 
   async loadSettings() {
@@ -55,26 +41,17 @@ export default class ImmichPlugin extends Plugin {
   }
 
   /**
-   * Gets the date from the note title, front matter, or returns today based on user setting
-   * This is kept for compatibility with existing settings but is no longer used for photo filtering
-   * @param file
+   * Date of the note as YYYY-MM-DD: first front matter key (title, created, date) that starts with a date.
+   * Undefined when none does, so callers fall back to today.
    */
-  getNoteDate(file: TFile): moment.Moment {
-    if (this.settings.getDateFrom === GetDateFromOptions.NOTE_TITLE) {
-      // Get date from note title
-      return moment(file.basename, this.settings.getDateFromFormat, true)
-    } else if (this.settings.getDateFrom === GetDateFromOptions.FRONT_MATTER) {
-      // Get date from frontmatter / YAML
-      const meta = this.app.metadataCache.getFileCache(file)
-      const frontMatter = meta?.frontmatter
-      if (frontMatter && frontMatter[this.settings.getDateFromFrontMatterKey]) {
-        return moment(frontMatter[this.settings.getDateFromFrontMatterKey], this.settings.getDateFromFormat, true)
-      } else {
-        return moment('invalid date')
-      }
-    } else {
-      // Elses return today's date
-      return moment()
+  getNoteDate(file: TFile): string | undefined {
+    const frontMatter = this.app.metadataCache.getFileCache(file)?.frontmatter
+    for (const key of ['title', 'created', 'date']) {
+      const value = frontMatter?.[key]
+      if (value == null) continue
+      // Accepts 2025-12-18, 2025-12-18 10:00, 2025-12-18T10:00:00
+      const date = moment(String(value).slice(0, 10), 'YYYY-MM-DD', true)
+      if (date.isValid()) return date.format('YYYY-MM-DD')
     }
   }
 }
