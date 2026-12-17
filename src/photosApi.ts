@@ -1,4 +1,4 @@
-import { moment, requestUrl, RequestUrlResponse } from 'obsidian'
+import { moment, Notice, requestUrl, RequestUrlResponse } from 'obsidian'
 import ImmichPlugin from './main'
 import { isAfterToday, parseDay, searchWindow, yearsWithMonth } from './dateWindow'
 
@@ -122,21 +122,28 @@ export default class PhotosApi {
   /**
    * List assets taken on the note's calendar day (month and day) in every year of the library,
    * newest year first. Uses the metadata search, because /api/memories only covers dates around today.
-   * Results are cached in memory for the session; a failed lookup is not cached.
+   * Results are cached in memory for the session, except for today's date (new photos must show up
+   * without a restart), failed lookups and partial results (some years failed).
    */
   listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
-    const dateToFetch = targetDate || moment().format('YYYY-MM-DD')
+    const today = moment().format('YYYY-MM-DD')
+    const dateToFetch = targetDate || today
+    const run = () => this.fetchAssetsByDate(dateToFetch).then(({ partial, ...result }) => ({ partial, result }))
+    if (dateToFetch === today) return run().then(r => r.result)
+
     const cached = this.assetsByDate.get(dateToFetch)
     if (cached) return cached
-    const promise = this.fetchAssetsByDate(dateToFetch)
+    const attempt = run()
+    const promise = attempt.then(r => r.result)
     this.assetsByDate.set(dateToFetch, promise)
-    promise.catch(() => {
+    const forget = () => {
       if (this.assetsByDate.get(dateToFetch) === promise) this.assetsByDate.delete(dateToFetch)
-    })
+    }
+    attempt.then(r => { if (r.partial) forget() }, forget)
     return promise
   }
 
-  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
+  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string, partial: boolean }> {
     const day = parseDay(dateToFetch)
     if (!day) throw new Error(`Invalid date: ${dateToFetch}`)
 
@@ -180,6 +187,7 @@ export default class PhotosApi {
     })
     // Show what was found; fail only when every year failed
     if (failures.length > 0 && perYear.length === 0) throw failures[0]
+    if (failures.length > 0) new Notice('Immich: nie udało się pobrać części lat')
 
     // The window is widened by a day on each side, so pick the exact day by wall-clock time
     const seen = new Set<string>()
@@ -195,7 +203,7 @@ export default class PhotosApi {
     // Newest first, as groupByYear expects
     picked.sort((a, b) => b.taken.valueOf() - a.taken.valueOf())
 
-    return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), usedBaseUrl }
+    return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), usedBaseUrl, partial: failures.length > 0 }
   }
 
   convertImmichAsset(asset: ImmichAsset, baseUrl: string): ImmichMediaItem {
