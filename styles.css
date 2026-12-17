@@ -172,12 +172,13 @@
 
 .immich-preview-loading {
   color: var(--text-muted);
+  opacity: 0.5;
 }
 
 .immich-preview-nav {
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -189,7 +190,7 @@
 }
 
 .immich-preview-nav:disabled {
-  visibility: hidden;
+  opacity: 0.3;
   pointer-events: none;
 }
 

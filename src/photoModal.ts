@@ -51,7 +51,10 @@ export class PhotoPreviewModal extends Modal {
     this.titleEl.empty()
     this.titleEl.addClass('immich-preview-title')
     this.dateEl = this.titleEl.createSpan({ cls: 'immich-preview-date' })
-    this.counterEl = this.titleEl.createSpan({ cls: 'immich-preview-counter' })
+    this.counterEl = this.titleEl.createSpan({
+      cls: 'immich-preview-counter',
+      attr: { 'aria-live': 'polite' }
+    })
 
     const stage = this.contentEl.createDiv('immich-preview-stage')
     this.prevBtn = stage.createEl('button', {
@@ -105,9 +108,6 @@ export class PhotoPreviewModal extends Modal {
     this.prevBtn.disabled = this.index <= 0
     this.nextBtn.disabled = this.index >= this.items.length - 1
 
-    this.revokeBlobUrl()
-    this.imgEl.removeAttribute('src')
-    this.imgEl.alt = 'Ładowanie...'
     this.imgEl.addClass('immich-preview-loading')
 
     try {
@@ -122,6 +122,8 @@ export class PhotoPreviewModal extends Modal {
     } catch (e) {
       if (this.closed || reqId !== this.requestId) return
       console.error('[Immich] Preview error:', e)
+      this.revokeBlobUrl()
+      this.imgEl.removeAttribute('src')
       this.imgEl.removeClass('immich-preview-loading')
       this.imgEl.alt = 'Nie udało się wczytać podglądu: ' + (e as Error).message
     }

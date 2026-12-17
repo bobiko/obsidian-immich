@@ -47,11 +47,11 @@ export default class CodeblockProcessor {
         const yearSection = this.parentEl.createDiv('immich-year-section')
         yearSection.createEl('h4', { text: yearLabel(year), cls: 'immich-year-header' })
         const gridDiv = yearSection.createDiv('immich-codeblock-grid')
-        for (let i = 0; i < yearItems.length; i++) {
+        yearItems.forEach(() => {
           const itemIndex = index++
           const img = gridDiv.createDiv('immich-codeblock-img-wrapper').createEl('img', { cls: 'immich-codeblock-img' })
           loads.push(this.loadThumbnail(img, orderedItems, itemIndex))
-        }
+        })
       }
       await Promise.all(loads)
     } catch (error) {
