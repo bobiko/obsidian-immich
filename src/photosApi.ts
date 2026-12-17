@@ -122,14 +122,14 @@ export default class PhotosApi {
   /**
    * List assets taken on the note's calendar day (month and day) in every year of the library,
    * newest year first. Uses the metadata search, because /api/memories only covers dates around today.
-   * Results are cached in memory for the session, except for today's date (new photos must show up
+   * Results are cached in memory for the session, except for today or later dates (new photos must show up
    * without a restart), failed lookups and partial results (some years failed).
    */
   listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
     const today = moment().format('YYYY-MM-DD')
     const dateToFetch = targetDate || today
     const run = () => this.fetchAssetsByDate(dateToFetch).then(({ partial, ...result }) => ({ partial, result }))
-    if (dateToFetch === today) return run().then(r => r.result)
+    if (dateToFetch >= today) return run().then(r => r.result)
 
     const cached = this.assetsByDate.get(dateToFetch)
     if (cached) return cached
