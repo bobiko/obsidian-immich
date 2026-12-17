@@ -65,7 +65,7 @@ export class PhotosModal extends Modal {
   attachmentFolder(): string {
     // @ts-ignore - getConfig is internal Obsidian API
     const setting: string = this.app.vault.getConfig('attachmentFolderPath') || '/'
-    const noteFolder = this.view.file.parent?.path || ''
+    const noteFolder = this.view.file?.parent?.path || ''
     let folder = setting
     if (setting === './') {
       folder = noteFolder
@@ -143,7 +143,7 @@ export class PickerModal extends PhotosModal {
     const statusEl = loaderContainer.createEl('p', { text: 'Ładowanie zdjęć z Immich...' })
 
     try {
-      const filterDate = this.plugin.getNoteDate(this.view.file)
+      const filterDate = this.view.file ? this.plugin.getNoteDate(this.view.file) : undefined
       if (filterDate) statusEl.setText(`Ładowanie zdjęć z dnia ${filterDate}...`)
 
       const { items } = await this.plugin.photosApi.listRecentAssets(filterDate)
