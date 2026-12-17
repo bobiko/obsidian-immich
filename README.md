@@ -2,16 +2,16 @@
 
 A plugin to insert photos from your [Immich](https://immich.app/) server into your [Obsidian](https://obsidian.md/) notes.
 
-> **Note**: This is a fork of [obsidian-google-photos](https://github.com/alangrainger/obsidian-google-photos), adapted to work with Immich instead of Google Photos.
+This is a fork of [obsidian-google-photos](https://github.com/alangrainger/obsidian-google-photos), adapted to work with Immich instead of Google Photos.
 
 ## Features
 
--   📸 Insert photos from your Immich server into Obsidian notes
--   🔗 Automatic fallback between local and remote URLs
--   🔑 API key authentication (no OAuth needed)
--   📅 Photos grouped by year - see your memories from past years
--   📥 Download photos locally or link directly to Immich
--   🎯 Automatic date detection from note front matter
+- Insert photos from your Immich server into Obsidian notes
+- Automatic fallback between local and remote URLs
+- API key authentication (no OAuth needed)
+- Photos grouped by year - see your memories from past years
+- Download photos locally or link directly to Immich
+- Automatic date detection from note front matter
 
 ## Installation
 
@@ -36,11 +36,19 @@ The plugin is not in the Community Plugins directory yet. Install it manually:
     - **Local URL (Immich)**: Your local URL (e.g. `http://192.168.1.10:2283`)
     - **Remote URL (Immich)**: Your remote URL (e.g. `https://photos.example.com`)
     - **Immich API Key**: Paste your API key
-    - **Prefer local URL**: Toggle to try local first, then fallback to remote
+    - **Prefer local URL**: Sets which URL is tried first
 
 3. **Choose how to insert photos**:
     - **Download images locally** (ON): Saves a thumbnail to your vault (Obsidian's attachment folder setting) and links it to the photo in Immich
     - **Download images locally** (OFF): Inserts a text link to the photo in Immich. Immich images cannot be embedded directly, because Immich requires the API key
+
+### URL fallback
+
+Set both URLs and the plugin switches between them per request. The "Prefer local URL" toggle only decides the order of the first request: local then remote, or remote then local. After a URL answers, it is tried first for the rest of the session, so an unreachable local URL does not slow down every request.
+
+A `401` or `403` response ends the request without trying the second URL. The server answered, so it would reject the same API key as well. Check the key in the plugin settings.
+
+Links inserted into notes point at the remote URL when it is set, so they still open outside your home network.
 
 ## Usage
 
@@ -59,7 +67,13 @@ Embed memories for the note's date:
 ```
 ````
 
-Photos load from that calendar day across all years of your library (found by date search, for any note date, not only dates near today) and group by year. Click a photo to open a large preview (loaded from Immich, nothing is saved to the vault) with an "Otwórz w Immich" button that opens it in the browser.
+Photos load from that calendar day across all years of your library and group by year. Click a photo to open a large preview (loaded from Immich, nothing is saved to the vault) with an "Otwórz w Immich" button that opens it in the browser.
+
+### How photos are found
+
+The gallery and the insert modal both show photos taken on the same day and month in every year of the library. They find them with a metadata search by date, not with `/api/memories`, which only returns dates around today. Note dates far from today work too.
+
+Lookups for today are repeated on every request, so photos added during the day show up without a restart. Results for older dates stay in memory until Obsidian restarts.
 
 ## Front Matter
 
@@ -107,15 +121,8 @@ npm run build
 
 Create a GitHub release for the tag and attach `main.js`, `manifest.json` and `styles.css`.
 
-## License
+## Credits
 
-GPL-3.0 license
-
----
-
-![](https://img.shields.io/github/license/bobiko/obsidian-immich) ![](https://img.shields.io/github/v/release/bobiko/obsidian-immich?style=flat-square) ![](https://img.shields.io/github/downloads/bobiko/obsidian-immich/total)
-
-## Attribution
-
--   Original plugin: [obsidian-google-photos](https://github.com/alangrainger/obsidian-google-photos) by Alan Grainger
--   Loading spinner from [loading.io](https://loading.io/)
+- Original plugin: [obsidian-google-photos](https://github.com/alangrainger/obsidian-google-photos) by Alan Grainger
+- Loading spinner from [loading.io](https://loading.io/)
+- License: GPL-3.0 (see [LICENSE](LICENSE))
