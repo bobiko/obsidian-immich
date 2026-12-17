@@ -3,10 +3,6 @@
   padding: 0;
 }
 
-.immich-codeblock img {
-  cursor: pointer;
-}
-
 /* Modal and layout */
 .immich-modal-grid {
   width: 80%;
@@ -21,22 +17,6 @@
 
 .immich-fit-content {
   width: fit-content;
-}
-
-.immich-fit-content .setting-item-control {
-  min-width: fit-content;
-}
-
-.immich-album-title {
-  font-variant: var(--h2-variant);
-  line-height: var(--h2-line-height);
-  font-size: var(--h2-size);
-  color: var(--h2-color);
-  font-weight: var(--h2-weight);
-  font-style: var(--h2-style);
-  font-family: var(--h2-font);
-  margin-block-start: var(--p-spacing);
-  margin-block-end: var(--p-spacing);
 }
 
 /* Immich Loader Styles */
@@ -80,20 +60,6 @@
 
 .immich-grid-container {
   margin-bottom: 1rem;
-}
-
-/* New styles for Picker API interface */
-.immich-warning {
-  background-color: var(--background-modifier-error);
-  border: 1px solid var(--color-red);
-  border-radius: 4px;
-  padding: 1rem;
-  margin: 1rem 0;
-}
-
-.immich-warning p {
-  margin: 0.5rem 0;
-  color: var(--text-normal);
 }
 
 /* Immich codeblock styles */

@@ -3,30 +3,20 @@ import ImmichPlugin from './main'
 import { isAfterToday, parseDay, searchWindow, yearsWithMonth } from './dateWindow'
 
 export type ImmichMediaItem = {
-  id: string,
-  description: string,
-  productUrl: string,
-  baseUrl: string,
-  mimeType: string,
-  mediaMetadata: {
-    creationTime: string
-  },
-  filename: string
+  id: string
+  description: string
+  webUrl: string
+  baseUrl: string
+  takenAt: string
 }
 
 // Minimal Immich asset type used by this plugin
 export type ImmichAsset = {
   id: string
-  type?: string
-  originalFileName?: string
   exifInfo?: { dateTimeOriginal?: string }
   createdAt?: string
   localDateTime?: string
-  isFavorite?: boolean
-  duration?: string
   fileCreatedAt?: string
-  fileModifiedAt?: string
-  checksum?: string
 }
 
 /**
@@ -49,7 +39,7 @@ export default class PhotosApi {
   // Last base URL that answered, tried first so a dead local URL does not slow every request
   lastWorkingUrl?: string
   // Session cache of listRecentAssets by YYYY-MM-DD
-  private assetsByDate = new Map<string, Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }>>()
+  private assetsByDate = new Map<string, Promise<ImmichMediaItem[]>>()
 
   constructor(plugin: ImmichPlugin) {
     this.plugin = plugin
@@ -125,16 +115,15 @@ export default class PhotosApi {
    * Results are cached in memory for the session, except for today or later dates (new photos must show up
    * without a restart), failed lookups and partial results (some years failed).
    */
-  listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
+  listRecentAssets(targetDate?: string): Promise<ImmichMediaItem[]> {
     const today = moment().format('YYYY-MM-DD')
     const dateToFetch = targetDate || today
-    const run = () => this.fetchAssetsByDate(dateToFetch).then(({ partial, ...result }) => ({ partial, result }))
-    if (dateToFetch >= today) return run().then(r => r.result)
+    if (dateToFetch >= today) return this.fetchAssetsByDate(dateToFetch).then(r => r.items)
 
     const cached = this.assetsByDate.get(dateToFetch)
     if (cached) return cached
-    const attempt = run()
-    const promise = attempt.then(r => r.result)
+    const attempt = this.fetchAssetsByDate(dateToFetch)
+    const promise = attempt.then(r => r.items)
     this.assetsByDate.set(dateToFetch, promise)
     const forget = () => {
       if (this.assetsByDate.get(dateToFetch) === promise) this.assetsByDate.delete(dateToFetch)
@@ -143,7 +132,7 @@ export default class PhotosApi {
     return promise
   }
 
-  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string, partial: boolean }> {
+  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], partial: boolean }> {
     const day = parseDay(dateToFetch)
     if (!day) throw new Error(`Invalid date: ${dateToFetch}`)
 
@@ -203,7 +192,7 @@ export default class PhotosApi {
     // Newest first, as groupByYear expects
     picked.sort((a, b) => b.taken.valueOf() - a.taken.valueOf())
 
-    return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), usedBaseUrl, partial: failures.length > 0 }
+    return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), partial: failures.length > 0 }
   }
 
   convertImmichAsset(asset: ImmichAsset, baseUrl: string): ImmichMediaItem {
@@ -212,11 +201,9 @@ export default class PhotosApi {
     return {
       id: asset.id,
       description: '',
-      productUrl: this.getWebUrl(asset.id),
+      webUrl: this.getWebUrl(asset.id),
       baseUrl,
-      mimeType: 'image/jpeg',
-      mediaMetadata: { creationTime: taken },
-      filename: asset.originalFileName || `immich-${asset.id}.jpg`
+      takenAt: taken
     }
   }
 

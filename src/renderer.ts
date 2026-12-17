@@ -6,10 +6,10 @@ import { ImmichMediaItem } from './photosApi'
 export class ThumbnailImage extends Image {
   photoId: string
   baseUrl: string
-  productUrl: string
+  webUrl: string
   filename: string
   description?: string
-  creationTime: Moment
+  takenAt: Moment
 }
 
 /**
@@ -18,7 +18,7 @@ export class ThumbnailImage extends Image {
 export function groupByYear(items: ImmichMediaItem[]): [number, ImmichMediaItem[]][] {
   const byYear = new Map<number, ImmichMediaItem[]>()
   for (const item of items) {
-    const year = moment(item.mediaMetadata.creationTime).year()
+    const year = moment(item.takenAt).year()
     byYear.set(year, [...(byYear.get(year) || []), item])
   }
   return Array.from(byYear.entries()).sort((a, b) => b[0] - a[0])
@@ -62,10 +62,10 @@ export class GridView {
       img.src = placeholder('Loading...', '#f0f0f0', '#666')
       img.photoId = mediaItem.id
       img.baseUrl = mediaItem.baseUrl
-      img.productUrl = mediaItem.productUrl
+      img.webUrl = mediaItem.webUrl
       img.description = mediaItem.description
-      img.creationTime = moment(mediaItem.mediaMetadata.creationTime)
-      img.filename = img.creationTime.format(this.plugin.settings.filename)
+      img.takenAt = moment(mediaItem.takenAt)
+      img.filename = img.takenAt.format(this.plugin.settings.filename)
       img.onclick = onclick
       img.classList.add('immich-grid-thumbnail')
       this.containerEl.appendChild(img)

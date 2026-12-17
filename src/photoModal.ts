@@ -8,7 +8,7 @@ import {
 } from 'obsidian'
 import { GridView, ThumbnailImage, groupByYear, yearLabel, linkMarkdown } from './renderer'
 import ImmichPlugin from './main'
-import { handlebarParse } from './handlebars'
+import { renderMarkdownTemplate } from './markdownTemplate'
 import { ImmichMediaItem } from './photosApi'
 
 /**
@@ -27,10 +27,10 @@ export class PhotoPreviewModal extends Modal {
 
   async onOpen() {
     this.modalEl.addClass('immich-preview-modal')
-    this.titleEl.setText(moment(this.item.mediaMetadata.creationTime).format('YYYY-MM-DD HH:mm'))
+    this.titleEl.setText(moment(this.item.takenAt).format('YYYY-MM-DD HH:mm'))
     const img = this.contentEl.createEl('img', { cls: 'immich-preview-img', attr: { alt: 'Ładowanie...' } })
     this.contentEl.createEl('button', { text: 'Otwórz w Immich', cls: 'mod-cta immich-preview-open' })
-      .addEventListener('click', () => window.open(this.item.productUrl))
+      .addEventListener('click', () => window.open(this.item.webUrl))
     try {
       this.blobUrl = URL.createObjectURL(new Blob([await this.plugin.photosApi.getThumbnail(this.item.id, 'preview')]))
       img.src = this.blobUrl
@@ -46,7 +46,7 @@ export class PhotoPreviewModal extends Modal {
   }
 }
 
-export class PhotosModal extends Modal {
+export class InsertPhotoModal extends Modal {
   plugin: ImmichPlugin
   gridViews: GridView[] = []
   editor: Editor
@@ -57,6 +57,51 @@ export class PhotosModal extends Modal {
     this.plugin = plugin
     this.editor = editor
     this.view = view
+  }
+
+  async onOpen() {
+    const { contentEl, modalEl } = this
+    modalEl.addClass('immich-modal-grid')
+
+    contentEl.createEl('h2', { text: 'Immich' })
+    const loaderContainer = contentEl.createDiv('immich-loader-container')
+    loaderContainer.createDiv('immich-spinner')
+    const statusEl = loaderContainer.createEl('p', { text: 'Ładowanie zdjęć z Immich...' })
+
+    try {
+      const filterDate = this.view.file ? this.plugin.getNoteDate(this.view.file) : undefined
+      if (filterDate) statusEl.setText(`Ładowanie zdjęć z dnia ${filterDate}...`)
+
+      const items = await this.plugin.photosApi.listRecentAssets(filterDate)
+      loaderContainer.remove()
+
+      if (items.length === 0) {
+        contentEl.createEl('p', { text: 'Brak zdjęć do wyświetlenia. Dodaj zdjęcia w Immich i spróbuj ponownie.' })
+        return
+      }
+
+      contentEl.createEl('p', { text: `Znaleziono ${items.length} zdjęć. Kliknij zdjęcie, aby wstawić do notatki:` })
+
+      const loads: Promise<void>[] = []
+      for (const [year, yearItems] of groupByYear(items)) {
+        const yearSection = contentEl.createDiv('immich-year-section')
+        yearSection.createEl('h3', { text: yearLabel(year), cls: 'immich-year-header' })
+
+        const gridView = new GridView(this.plugin)
+        this.gridViews.push(gridView)
+        yearSection.createDiv('immich-grid-container').appendChild(gridView.containerEl)
+        loads.push(gridView.appendThumbnails(yearItems, event => this.insertImageIntoEditor(event)))
+      }
+      await Promise.all(loads)
+    } catch (error) {
+      console.error('[Immich] Failed to load assets:', error)
+      loaderContainer.remove()
+      contentEl.createEl('p', { text: 'Błąd podczas ładowania zdjęć: ' + (error as Error).message })
+    }
+  }
+
+  onClose() {
+    this.gridViews.forEach(gridView => gridView.destroy())
   }
 
   /**
@@ -107,16 +152,16 @@ export class PhotosModal extends Modal {
         const path = await this.availablePath(folder, thumbnailImage.filename)
         await this.app.vault.createBinary(path, await this.plugin.photosApi.getThumbnail(thumbnailImage.photoId))
 
-        linkText = handlebarParse(s.thumbnailMarkdown, {
+        linkText = renderMarkdownTemplate(s.thumbnailMarkdown, {
           local_thumbnail_link: encodeURI(path),
           immich_photo_id: thumbnailImage.photoId,
-          immich_photo_url: thumbnailImage.productUrl,
+          immich_photo_url: thumbnailImage.webUrl,
           immich_photo_desc: thumbnailImage.description || '',
           immich_base_url: thumbnailImage.baseUrl,
-          taken_date: thumbnailImage.creationTime.format()
+          taken_date: thumbnailImage.takenAt.format()
         })
       } else {
-        linkText = linkMarkdown(thumbnailImage.productUrl, thumbnailImage.creationTime)
+        linkText = linkMarkdown(thumbnailImage.webUrl, thumbnailImage.takenAt)
       }
       this.editor.replaceRange(linkText, cursorPosition)
       this.editor.setCursor({ line: cursorPosition.line, ch: cursorPosition.ch + linkText.length })
@@ -125,52 +170,5 @@ export class PhotosModal extends Modal {
       new Notice('Błąd podczas wstawiania zdjęcia: ' + (e as Error).message)
     }
     this.close()
-  }
-
-  onClose() {
-    this.gridViews.forEach(gridView => gridView.destroy())
-  }
-}
-
-export class PickerModal extends PhotosModal {
-  async onOpen() {
-    const { contentEl, modalEl } = this
-    modalEl.addClass('immich-modal-grid')
-
-    contentEl.createEl('h2', { text: 'Immich' })
-    const loaderContainer = contentEl.createDiv('immich-loader-container')
-    loaderContainer.createDiv('immich-spinner')
-    const statusEl = loaderContainer.createEl('p', { text: 'Ładowanie zdjęć z Immich...' })
-
-    try {
-      const filterDate = this.view.file ? this.plugin.getNoteDate(this.view.file) : undefined
-      if (filterDate) statusEl.setText(`Ładowanie zdjęć z dnia ${filterDate}...`)
-
-      const { items } = await this.plugin.photosApi.listRecentAssets(filterDate)
-      loaderContainer.remove()
-
-      if (items.length === 0) {
-        contentEl.createEl('p', { text: 'Brak zdjęć do wyświetlenia. Dodaj zdjęcia w Immich i spróbuj ponownie.' })
-        return
-      }
-
-      contentEl.createEl('p', { text: `Znaleziono ${items.length} zdjęć. Kliknij zdjęcie, aby wstawić do notatki:` })
-
-      const loads: Promise<void>[] = []
-      for (const [year, yearItems] of groupByYear(items)) {
-        const yearSection = contentEl.createDiv('immich-year-section')
-        yearSection.createEl('h3', { text: yearLabel(year), cls: 'immich-year-header' })
-
-        const gridView = new GridView(this.plugin)
-        this.gridViews.push(gridView)
-        yearSection.createDiv('immich-grid-container').appendChild(gridView.containerEl)
-        loads.push(gridView.appendThumbnails(yearItems, event => this.insertImageIntoEditor(event)))
-      }
-      await Promise.all(loads)
-    } catch (error) {
-      console.error('[Immich] Failed to load assets:', error)
-      loaderContainer.remove()
-      contentEl.createEl('p', { text: 'Błąd podczas ładowania zdjęć: ' + (error as Error).message })
-    }
   }
 }

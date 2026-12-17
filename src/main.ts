@@ -1,7 +1,7 @@
 import { MarkdownView, Plugin, Editor, moment, TFile } from 'obsidian'
 import PhotosApi from './photosApi'
 import { ImmichSettingTab, ImmichSettings, DEFAULT_SETTINGS } from './settings'
-import { PickerModal } from './photoModal'
+import { InsertPhotoModal } from './photoModal'
 import CodeblockProcessor from './codeblockProcessor'
 
 export default class ImmichPlugin extends Plugin {
@@ -27,7 +27,7 @@ export default class ImmichPlugin extends Plugin {
       id: 'insert-immich-photo',
       name: 'Insert Immich Photo',
       editorCallback: (editor: Editor, view: MarkdownView) => {
-        new PickerModal(this.app, this, editor, view).open()
+        new InsertPhotoModal(this.app, this, editor, view).open()
       }
     })
   }

@@ -31,7 +31,7 @@ export default class CodeblockProcessor {
     loadingEl.createEl('p', { text: 'Ładowanie wspomnień z Immich...' })
 
     try {
-      const { items } = await this.plugin.photosApi.listRecentAssets(this.plugin.getNoteDate(this.note))
+      const items = await this.plugin.photosApi.listRecentAssets(this.plugin.getNoteDate(this.note))
       loadingEl.remove()
 
       if (items.length === 0) {
