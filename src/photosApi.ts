@@ -39,12 +39,17 @@ export function takenAt(asset: ImmichAsset): moment.Moment | null {
   return other ? moment(other) : null
 }
 
+// Safety cap on search pages per year (250 assets each)
+const MAX_SEARCH_PAGES = 40
+
 type SearchResponse = { assets?: { items?: ImmichAsset[], total?: number, nextPage?: string | null } }
 
 export default class PhotosApi {
   plugin: ImmichPlugin
   // Last base URL that answered, tried first so a dead local URL does not slow every request
   lastWorkingUrl?: string
+  // Session cache of listRecentAssets by YYYY-MM-DD
+  private assetsByDate = new Map<string, Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }>>()
 
   constructor(plugin: ImmichPlugin) {
     this.plugin = plugin
@@ -117,9 +122,21 @@ export default class PhotosApi {
   /**
    * List assets taken on the note's calendar day (month and day) in every year of the library,
    * newest year first. Uses the metadata search, because /api/memories only covers dates around today.
+   * Results are cached in memory for the session; a failed lookup is not cached.
    */
-  async listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
+  listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
     const dateToFetch = targetDate || moment().format('YYYY-MM-DD')
+    const cached = this.assetsByDate.get(dateToFetch)
+    if (cached) return cached
+    const promise = this.fetchAssetsByDate(dateToFetch)
+    this.assetsByDate.set(dateToFetch, promise)
+    promise.catch(() => {
+      if (this.assetsByDate.get(dateToFetch) === promise) this.assetsByDate.delete(dateToFetch)
+    })
+    return promise
+  }
+
+  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
     const day = parseDay(dateToFetch)
     if (!day) throw new Error(`Invalid date: ${dateToFetch}`)
 
@@ -130,25 +147,39 @@ export default class PhotosApi {
       // A day later than today in the current year has no photos yet
       .filter(year => !isAfterToday(year, day.month, day.day))
 
-    const perYear = await Promise.all(years.map(async year => {
+    const results = await Promise.allSettled(years.map(async year => {
       const window = searchWindow(year, day.month, day.day)
       if (!window) return [] // 29 February in a non-leap year
       const found: ImmichAsset[] = []
-      let page: number | null = 1
-      while (page !== null) {
+      let page = 1
+      for (let fetched = 0; fetched < MAX_SEARCH_PAGES; fetched++) {
         const res: { data: SearchResponse, usedBaseUrl: string } = await this.request<SearchResponse>('/api/search/metadata', {
           method: 'POST',
-          body: JSON.stringify({ ...window, size: 250, page })
+          body: JSON.stringify({ ...window, visibility: 'timeline', size: 250, page })
         })
         usedBaseUrl = res.usedBaseUrl
         const assets = res.data?.assets
         if (assets?.items && Array.isArray(assets.items)) found.push(...assets.items)
-        const next = assets?.nextPage
-        page = next ? Number(next) : null
-        if (page !== null && !Number.isFinite(page)) page = null
+        const next = assets?.nextPage ? Number(assets.nextPage) : null
+        // Stop on the last page, on a bad token, or when the server does not advance
+        if (next === null || !Number.isFinite(next) || next === page) break
+        page = next
       }
       return found
     }))
+
+    const perYear: ImmichAsset[][] = []
+    const failures: unknown[] = []
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') {
+        perYear.push(result.value)
+      } else {
+        console.warn(`[Immich] Search for year ${years[i]} failed:`, result.reason)
+        failures.push(result.reason)
+      }
+    })
+    // Show what was found; fail only when every year failed
+    if (failures.length > 0 && perYear.length === 0) throw failures[0]
 
     // The window is widened by a day on each side, so pick the exact day by wall-clock time
     const seen = new Set<string>()

@@ -4,9 +4,11 @@ Wtyczka Obsidiana (id `immich`) wstawiająca zdjęcia z serwera Immich do notate
 
 ## Build i weryfikacja
 
-- `npm run build`: `tsc` (typecheck) + esbuild, wynik to `main.js` w katalogu głównym. To jest bramka "gotowe": zmiana musi przejść build.
+- `npm run build`: `tsc` (typecheck) + esbuild, wynik to `main.js` w katalogu głównym.
+- `npm run check`: `node scripts/check-dates.mjs`, test logiki dat (`src/dateWindow.ts`) bez dodatkowych zależności.
+- Bramka "gotowe": `npm run build` i `npm run check` zielone.
 - `npm run dev`: esbuild w trybie watch, inline sourcemap.
-- `npm run lint`: lint nie jest czysty (~66 problemów zastanych, stan z 2026-11). Oceniaj tylko błędy w liniach, które zmieniasz.
+- `npm run lint`: lint nie jest czysty (~41 problemów zastanych, stan z 2026-12). Oceniaj tylko błędy w liniach, które zmieniasz.
 - Testów brak. Zachowanie sprawdza się ręcznie w Obsidianie po deployu (niżej).
 
 Entry point w `esbuild.config.mjs` to `main.ts`, ale plik leży w `src/main.ts`: esbuild rozwiązuje go przez `baseUrl: "src"` z `tsconfig.json`. Nie przenoś `main.ts` do roota.
