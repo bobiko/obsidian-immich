@@ -1,6 +1,6 @@
 {
     "name": "immich",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "description": "Insert photos from your Immich server with local/remote URL support. Fork adapted from obsidian-google-photos to work with Immich instead.",
     "main": "main.js",
     "scripts": {
