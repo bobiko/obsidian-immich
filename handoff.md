@@ -1,8 +1,8 @@
-# Handoff: obsidian-immich, 2026-12-17
+# Handoff: obsidian-immich, 2026-12-18
 
 ## Stan
 
-- Wersja `2.1.0` (tag `2.1.0`) na `main`, wypchnięta na Forgejo (`forgejo` = `ssh://git@192.168.8.132/bobiko/obsidian-immich.git`, repo prywatne). GitHub (`origin`) nieaktualizowany od `cb8db3a`.
+- Wersja `2.1.0` (tag `2.1.0`) na `main`, wypchnięta na Forgejo (`forgejo` = `ssh://git@192.168.8.132/bobiko/obsidian-immich.git`, repo prywatne, założone przez `tea repo create`) i GitHub (`origin`, fork publiczny). SSH do GitHuba działa od 2026-12-18.
 - Deploy do vaulta `~/sync/obsidian` zrobiony 2026-12-17 23:15. Kopia poprzedniej wersji (1.0.0): `~/backups/obsidian-immich/plugin-20261217-pre-2.1.0/` (powrót: skopiować 3 pliki do `.obsidian/plugins/immich/` i przeładować wtyczkę).
 - Jakub przetestował 2.1.0 w Obsidianie 2026-12-17: działa. Zmiany opisane w `CHANGELOG.md`.
 
