@@ -45,8 +45,6 @@ Endpointy Immich: `GET /api/timeline/buckets` (lista lat z miesiącem daty notat
 
 Kandydaci do usunięcia przy okazji:
 
-- `MIGRATION_SUMMARY.md`: opisuje migrację Google Photos → Picker API, nie dotyczy Immich.
-- `.github/ISSUE_TEMPLATE/new-issue.md`: tekst autora upstreamu ("no one is maintaining this plugin").
 - `versions.json`: wersje upstreamu (1.1.0–2.0.0), brak w nim obecnej `1.0.0`.
 
 ## Wydanie wersji

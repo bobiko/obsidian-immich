@@ -44,7 +44,7 @@ The plugin is not in the Community Plugins directory yet. Install it manually:
 
 ### URL fallback
 
-Set both URLs and the plugin switches between them per request. The "Prefer local URL" toggle only decides the order of the first request: local then remote, or remote then local. After a URL answers, it is tried first for the rest of the session, so an unreachable local URL does not slow down every request.
+Set both URLs and the plugin switches between them per request. The "Prefer local URL" toggle only decides the order of the first request: local then remote, or remote then local. After a URL answers successfully, it is tried first for the rest of the session, so an unreachable local URL does not slow down every request.
 
 A `401` or `403` response ends the request without trying the second URL. The server answered, so it would reject the same API key as well. Check the key in the plugin settings.
 
@@ -73,7 +73,7 @@ Photos load from that calendar day across all years of your library and group by
 
 The gallery and the insert modal both show photos taken on the same day and month in every year of the library. They find them with a metadata search by date, not with `/api/memories`, which only returns dates around today. Note dates far from today work too.
 
-Lookups for today are repeated on every request, so photos added during the day show up without a restart. Results for older dates stay in memory until Obsidian restarts.
+Lookups for today or later dates, and failed or partial lookups, are not cached, so photos added during the day show up without a restart. Results for older dates stay in memory until the plugin reloads or Obsidian restarts.
 
 ## Front Matter
 
