@@ -1,5 +1,6 @@
 import { moment, requestUrl, RequestUrlResponse } from 'obsidian'
 import ImmichPlugin from './main'
+import { isAfterToday, parseDay, searchWindow, yearsWithMonth } from './dateWindow'
 
 export type ImmichMediaItem = {
   id: string,
@@ -37,6 +38,8 @@ export function takenAt(asset: ImmichAsset): moment.Moment | null {
   const other = asset.exifInfo?.dateTimeOriginal || asset.createdAt || asset.fileCreatedAt
   return other ? moment(other) : null
 }
+
+type SearchResponse = { assets?: { items?: ImmichAsset[], total?: number, nextPage?: string | null } }
 
 export default class PhotosApi {
   plugin: ImmichPlugin
@@ -112,31 +115,56 @@ export default class PhotosApi {
   }
 
   /**
-   * List assets for a specific date using memories endpoint
-   * Filters by localDateTime to get photos from that date across multiple years
+   * List assets taken on the note's calendar day (month and day) in every year of the library,
+   * newest year first. Uses the metadata search, because /api/memories only covers dates around today.
    */
   async listRecentAssets(targetDate?: string): Promise<{ items: ImmichMediaItem[], usedBaseUrl: string }> {
     const dateToFetch = targetDate || moment().format('YYYY-MM-DD')
-    const { data, usedBaseUrl } = await this.request<any>(`/api/memories?for=${dateToFetch}`)
+    const day = parseDay(dateToFetch)
+    if (!day) throw new Error(`Invalid date: ${dateToFetch}`)
 
-    // Response is array of memory objects, each with assets array
-    const assetList: ImmichAsset[] = []
-    if (Array.isArray(data)) {
-      for (const memory of data) {
-        if (Array.isArray(memory.assets)) {
-          assetList.push(...memory.assets)
-        }
+    // Ask the timeline which years have photos in this month, instead of querying every year blindly
+    const buckets = await this.request<{ timeBucket: string, count: number }[]>('/api/timeline/buckets')
+    let usedBaseUrl = buckets.usedBaseUrl
+    const years = yearsWithMonth(Array.isArray(buckets.data) ? buckets.data : [], day.month, moment().year())
+      // A day later than today in the current year has no photos yet
+      .filter(year => !isAfterToday(year, day.month, day.day))
+
+    const perYear = await Promise.all(years.map(async year => {
+      const window = searchWindow(year, day.month, day.day)
+      if (!window) return [] // 29 February in a non-leap year
+      const found: ImmichAsset[] = []
+      let page: number | null = 1
+      while (page !== null) {
+        const res: { data: SearchResponse, usedBaseUrl: string } = await this.request<SearchResponse>('/api/search/metadata', {
+          method: 'POST',
+          body: JSON.stringify({ ...window, size: 250, page })
+        })
+        usedBaseUrl = res.usedBaseUrl
+        const assets = res.data?.assets
+        if (assets?.items && Array.isArray(assets.items)) found.push(...assets.items)
+        const next = assets?.nextPage
+        page = next ? Number(next) : null
+        if (page !== null && !Number.isFinite(page)) page = null
+      }
+      return found
+    }))
+
+    // The window is widened by a day on each side, so pick the exact day by wall-clock time
+    const seen = new Set<string>()
+    const picked: { asset: ImmichAsset, taken: moment.Moment }[] = []
+    for (const asset of perYear.flat()) {
+      if (seen.has(asset.id)) continue
+      const taken = takenAt(asset)
+      if (taken?.isValid() && taken.month() + 1 === day.month && taken.date() === day.day) {
+        seen.add(asset.id)
+        picked.push({ asset, taken })
       }
     }
+    // Newest first, as groupByYear expects
+    picked.sort((a, b) => b.taken.valueOf() - a.taken.valueOf())
 
-    // Only photos from this month/day (any year)
-    const target = moment(dateToFetch, 'YYYY-MM-DD')
-    const filtered = assetList.filter(asset => {
-      const taken = takenAt(asset)
-      return taken?.isValid() && taken.month() === target.month() && taken.date() === target.date()
-    })
-
-    return { items: filtered.map(a => this.convertImmichAsset(a, usedBaseUrl)), usedBaseUrl }
+    return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), usedBaseUrl }
   }
 
   convertImmichAsset(asset: ImmichAsset, baseUrl: string): ImmichMediaItem {

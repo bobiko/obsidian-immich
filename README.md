@@ -59,7 +59,7 @@ Embed memories for the note's date:
 ```
 ````
 
-Photos load from that calendar day across years and group by year. Click a photo to open a large preview (loaded from Immich, nothing is saved to the vault) with an "Otwórz w Immich" button that opens it in the browser.
+Photos load from that calendar day across all years of your library (found by date search, for any note date, not only dates near today) and group by year. Click a photo to open a large preview (loaded from Immich, nothing is saved to the vault) with an "Otwórz w Immich" button that opens it in the browser.
 
 ## Front Matter
 

@@ -35,7 +35,9 @@ Dwie pułapki Immich API, na których opiera się kod:
 - Każdy URL zasobu Immich (`/api/assets/...`) wymaga `x-api-key`. Obrazek osadzony w notatce (`![](...)`) albo `<img src>` nie wyśle nagłówka, więc się nie wyświetli. Dlatego miniatury idą przez `requestUrl` jako blob URL, tryb bez pobierania wstawia link tekstowy, a `immich_photo_url` wskazuje UI webowe (`/photos/{id}`) na zdalnym URL.
 - `localDateTime` to lokalny czas zrobienia zdjęcia zapisany z sufiksem `Z`. Czytaj go przez `takenAt()` (`moment.utc`); `moment(localDateTime)` przesuwa wieczorne zdjęcia na następny dzień.
 
-Endpointy Immich: `GET /api/memories?for=YYYY-MM-DD`, `GET /api/assets/{id}/thumbnail`.
+Endpointy Immich: `GET /api/timeline/buckets` (lista lat z miesiącem daty notatki), `POST /api/search/metadata` (body `{ takenAfter, takenBefore, size: 250, page }`, paginacja po `assets.nextPage` aż do null), `GET /api/assets/{id}/thumbnail`. `/api/memories` nie jest używane: zwraca tylko okolice dzisiejszej daty.
+
+`listRecentAssets` (`src/photosApi.ts`) bierze lata z bucketów, dla każdego roku odpytuje równolegle okno UTC dnia ±1 dzień i dopiero potem filtruje po `takenAt()` (miesiąc i dzień), bo `takenAfter/takenBefore` są w UTC, a `localDateTime` lokalny. Rok bieżący wchodzi, jeśli data nie jest w przyszłości; 29 lutego pomija lata nieprzestępne. Czysta logika dat jest w `src/dateWindow.ts`, sprawdza ją `node scripts/check-dates.mjs`.
 
 ## Pozostałości po upstreamie
 
