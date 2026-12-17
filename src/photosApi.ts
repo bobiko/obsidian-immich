@@ -22,7 +22,7 @@ export type ImmichAsset = {
 /**
  * When the photo was taken, as wall-clock time where it was taken
  */
-export function takenAt(asset: ImmichAsset): moment.Moment | null {
+export function takenAt (asset: ImmichAsset): moment.Moment | null {
   // Immich stores localDateTime as local wall-clock time with a "Z" suffix; reading it as UTC keeps the wall time
   if (asset.localDateTime) return moment.utc(asset.localDateTime)
   const other = asset.exifInfo?.dateTimeOriginal || asset.createdAt || asset.fileCreatedAt
@@ -41,18 +41,18 @@ export default class PhotosApi {
   // Session cache of listRecentAssets by YYYY-MM-DD
   private assetsByDate = new Map<string, Promise<ImmichMediaItem[]>>()
 
-  constructor(plugin: ImmichPlugin) {
+  constructor (plugin: ImmichPlugin) {
     this.plugin = plugin
   }
 
-  private get headers() {
+  private get headers () {
     return {
       'Content-Type': 'application/json',
       'x-api-key': this.plugin.settings.immichApiKey || ''
     }
   }
 
-  private get baseUrls(): string[] {
+  private get baseUrls (): string[] {
     const s = this.plugin.settings
     const local = s.immichLocalUrl?.trim()
     const remote = s.immichRemoteUrl?.trim()
@@ -66,7 +66,7 @@ export default class PhotosApi {
   /**
    * Make an authenticated request to Immich API (tries local, then remote)
    */
-  async requestRaw(endpoint: string, init: RequestInit = {}): Promise<{ resp: RequestUrlResponse, usedBaseUrl: string }> {
+  async requestRaw (endpoint: string, init: RequestInit = {}): Promise<{ resp: RequestUrlResponse, usedBaseUrl: string }> {
     const urls = this.baseUrls
     if (urls.length === 0) {
       throw new Error('Immich base URL is not configured')
@@ -102,7 +102,7 @@ export default class PhotosApi {
     throw lastErr || new Error('Immich request failed')
   }
 
-  async request<T = unknown>(endpoint: string, init: RequestInit = {}): Promise<{ data: T, usedBaseUrl: string }> {
+  async request<T = unknown> (endpoint: string, init: RequestInit = {}): Promise<{ data: T, usedBaseUrl: string }> {
     const { resp, usedBaseUrl } = await this.requestRaw(endpoint, init)
     const ct = resp.headers['content-type'] || ''
     const data = ct.includes('application/json') ? resp.json : resp.text
@@ -115,7 +115,7 @@ export default class PhotosApi {
    * Results are cached in memory for the session, except for today or later dates (new photos must show up
    * without a restart), failed lookups and partial results (some years failed).
    */
-  listRecentAssets(targetDate?: string): Promise<ImmichMediaItem[]> {
+  listRecentAssets (targetDate?: string): Promise<ImmichMediaItem[]> {
     const today = moment().format('YYYY-MM-DD')
     const dateToFetch = targetDate || today
     if (dateToFetch >= today) return this.fetchAssetsByDate(dateToFetch).then(r => r.items)
@@ -132,7 +132,7 @@ export default class PhotosApi {
     return promise
   }
 
-  private async fetchAssetsByDate(dateToFetch: string): Promise<{ items: ImmichMediaItem[], partial: boolean }> {
+  private async fetchAssetsByDate (dateToFetch: string): Promise<{ items: ImmichMediaItem[], partial: boolean }> {
     const day = parseDay(dateToFetch)
     if (!day) throw new Error(`Invalid date: ${dateToFetch}`)
 
@@ -195,7 +195,7 @@ export default class PhotosApi {
     return { items: picked.map(p => this.convertImmichAsset(p.asset, usedBaseUrl)), partial: failures.length > 0 }
   }
 
-  convertImmichAsset(asset: ImmichAsset, baseUrl: string): ImmichMediaItem {
+  convertImmichAsset (asset: ImmichAsset, baseUrl: string): ImmichMediaItem {
     // Without an offset, so moment() everywhere else reads it as the wall-clock time the photo was taken
     const taken = (takenAt(asset) || moment()).format('YYYY-MM-DDTHH:mm:ss')
     return {
@@ -210,7 +210,7 @@ export default class PhotosApi {
   /**
    * Thumbnail bytes, fetched with the API key and the local/remote fallback
    */
-  async getThumbnail(assetId: string, size: 'thumbnail' | 'preview' = 'thumbnail'): Promise<ArrayBuffer> {
+  async getThumbnail (assetId: string, size: 'thumbnail' | 'preview' = 'thumbnail'): Promise<ArrayBuffer> {
     const { resp } = await this.requestRaw(`/api/assets/${assetId}/thumbnail?size=${size}`)
     return resp.arrayBuffer
   }
@@ -218,7 +218,7 @@ export default class PhotosApi {
   /**
    * Link to the photo in the Immich web app. Uses the remote URL when set, because notes are read outside the home network too.
    */
-  getWebUrl(assetId: string): string {
+  getWebUrl (assetId: string): string {
     const s = this.plugin.settings
     const base = s.immichRemoteUrl?.trim() || s.immichLocalUrl?.trim()
     return `${base}/photos/${assetId}`

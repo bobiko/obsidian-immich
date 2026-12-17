@@ -19,13 +19,13 @@ export class PhotoPreviewModal extends Modal {
   item: ImmichMediaItem
   blobUrl?: string
 
-  constructor(app: App, plugin: ImmichPlugin, item: ImmichMediaItem) {
+  constructor (app: App, plugin: ImmichPlugin, item: ImmichMediaItem) {
     super(app)
     this.plugin = plugin
     this.item = item
   }
 
-  async onOpen() {
+  async onOpen () {
     this.modalEl.addClass('immich-preview-modal')
     this.titleEl.setText(moment(this.item.takenAt).format('YYYY-MM-DD HH:mm'))
     const img = this.contentEl.createEl('img', { cls: 'immich-preview-img', attr: { alt: 'Ładowanie...' } })
@@ -40,7 +40,7 @@ export class PhotoPreviewModal extends Modal {
     }
   }
 
-  onClose() {
+  onClose () {
     if (this.blobUrl) URL.revokeObjectURL(this.blobUrl)
     this.contentEl.empty()
   }
@@ -52,14 +52,14 @@ export class InsertPhotoModal extends Modal {
   editor: Editor
   view: MarkdownView
 
-  constructor(app: App, plugin: ImmichPlugin, editor: Editor, view: MarkdownView) {
+  constructor (app: App, plugin: ImmichPlugin, editor: Editor, view: MarkdownView) {
     super(app)
     this.plugin = plugin
     this.editor = editor
     this.view = view
   }
 
-  async onOpen() {
+  async onOpen () {
     const { contentEl, modalEl } = this
     modalEl.addClass('immich-modal-grid')
 
@@ -100,14 +100,14 @@ export class InsertPhotoModal extends Modal {
     }
   }
 
-  onClose() {
+  onClose () {
     this.gridViews.forEach(gridView => gridView.destroy())
   }
 
   /**
    * Folder for attachments of the current note, from Obsidian's "Default location for new attachments"
    */
-  attachmentFolder(): string {
+  attachmentFolder (): string {
     // @ts-ignore - getConfig is internal Obsidian API
     const setting: string = this.app.vault.getConfig('attachmentFolderPath') || '/'
     const noteFolder = this.view.file?.parent?.path || ''
@@ -123,7 +123,7 @@ export class InsertPhotoModal extends Modal {
   /**
    * Vault path for a new file that does not exist yet: name.jpg, name-1.jpg, name-2.jpg...
    */
-  async availablePath(folder: string, filename: string): Promise<string> {
+  async availablePath (folder: string, filename: string): Promise<string> {
     const full = folder ? folder + '/' + filename : filename
     const dot = full.lastIndexOf('.')
     const [stem, ext] = dot > full.lastIndexOf('/') ? [full.slice(0, dot), full.slice(dot)] : [full, '']
@@ -137,7 +137,7 @@ export class InsertPhotoModal extends Modal {
   /**
    * Insert the clicked photo: a locally saved thumbnail linking to Immich, or only a link to Immich
    */
-  async insertImageIntoEditor(event: MouseEvent) {
+  async insertImageIntoEditor (event: MouseEvent) {
     try {
       const thumbnailImage = <ThumbnailImage>event.target
       const s = this.plugin.settings

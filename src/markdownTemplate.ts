@@ -7,7 +7,7 @@ export interface MarkdownTemplate {
   taken_date?: string
 }
 
-export function renderMarkdownTemplate(content: string, template: MarkdownTemplate) {
+export function renderMarkdownTemplate (content: string, template: MarkdownTemplate) {
   for (const key of Object.keys(template) as Array<keyof MarkdownTemplate>) {
     // Function replacement, so "$" in a value is inserted literally
     content = content.replace(new RegExp(`\\{{\\s*${key}\\s*}\\}`, 'gi'), () => template[key] as string)

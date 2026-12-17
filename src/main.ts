@@ -8,7 +8,7 @@ export default class ImmichPlugin extends Plugin {
   settings: ImmichSettings
   photosApi: PhotosApi
 
-  async onload() {
+  async onload () {
     await this.loadSettings()
 
     this.photosApi = new PhotosApi(this)
@@ -32,11 +32,11 @@ export default class ImmichPlugin extends Plugin {
     })
   }
 
-  async loadSettings() {
+  async loadSettings () {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData())
   }
 
-  async saveSettings() {
+  async saveSettings () {
     await this.saveData(this.settings)
   }
 
@@ -44,7 +44,7 @@ export default class ImmichPlugin extends Plugin {
    * Date of the note as YYYY-MM-DD: first front matter key (title, created, date) that starts with a date.
    * Undefined when none does, so callers fall back to today.
    */
-  getNoteDate(file: TFile): string | undefined {
+  getNoteDate (file: TFile): string | undefined {
     const frontMatter = this.app.metadataCache.getFileCache(file)?.frontmatter
     for (const key of ['title', 'created', 'date']) {
       const value = frontMatter?.[key]

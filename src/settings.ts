@@ -25,12 +25,12 @@ export const DEFAULT_SETTINGS: ImmichSettings = {
 export class ImmichSettingTab extends PluginSettingTab {
   plugin: ImmichPlugin
 
-  constructor(app: App, plugin: ImmichPlugin) {
+  constructor (app: App, plugin: ImmichPlugin) {
     super(app, plugin)
     this.plugin = plugin
   }
 
-  display(): void {
+  display (): void {
     const { containerEl } = this
 
     containerEl.empty()
@@ -59,7 +59,7 @@ export class ImmichSettingTab extends PluginSettingTab {
       .setDesc('Enabled: saves a thumbnail to the vault and inserts it with a link to Immich. Disabled: inserts only a text link to the photo in Immich (images from Immich cannot be embedded directly, they need the API key).')
       .addToggle(toggle => toggle
         .setValue(this.plugin.settings.downloadImages)
-        .onChange(async (value) => {
+        .onChange(async value => {
           this.plugin.settings.downloadImages = value
           await this.plugin.saveSettings()
         }))

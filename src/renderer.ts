@@ -15,7 +15,7 @@ export class ThumbnailImage extends Image {
 /**
  * Items grouped by the year they were taken, newest year first
  */
-export function groupByYear(items: ImmichMediaItem[]): [number, ImmichMediaItem[]][] {
+export function groupByYear (items: ImmichMediaItem[]): [number, ImmichMediaItem[]][] {
   const byYear = new Map<number, ImmichMediaItem[]>()
   for (const item of items) {
     const year = moment(item.takenAt).year()
@@ -24,7 +24,7 @@ export function groupByYear(items: ImmichMediaItem[]): [number, ImmichMediaItem[
   return Array.from(byYear.entries()).sort((a, b) => b[0] - a[0])
 }
 
-export function yearLabel(year: number): string {
+export function yearLabel (year: number): string {
   const yearsAgo = moment().year() - year
   return yearsAgo === 0 ? `${year} (ten rok)` : `${year} (${yearsAgo} lat temu)`
 }
@@ -32,7 +32,7 @@ export function yearLabel(year: number): string {
 /**
  * Plain link to the photo in Immich. An image embed of an Immich URL would not render: Immich needs the API key.
  */
-export function linkMarkdown(webUrl: string, taken: Moment): string {
+export function linkMarkdown (webUrl: string, taken: Moment): string {
   return `[📷 ${taken.format('YYYY-MM-DD HH:mm')}](${webUrl}) `
 }
 
@@ -47,7 +47,7 @@ export class GridView {
   plugin: ImmichPlugin
   containerEl: HTMLElement
 
-  constructor(plugin: ImmichPlugin) {
+  constructor (plugin: ImmichPlugin) {
     this.plugin = plugin
     this.containerEl = document.createElement('div')
     this.containerEl.classList.add('immich-fit-content')
@@ -56,7 +56,7 @@ export class GridView {
   /**
    * Append thumbnails to the grid; they show a placeholder at once and load in parallel
    */
-  async appendThumbnails(thumbnails: ImmichMediaItem[], onclick: (event: MouseEvent) => void) {
+  async appendThumbnails (thumbnails: ImmichMediaItem[], onclick: (event: MouseEvent) => void) {
     await Promise.all(thumbnails.map(async mediaItem => {
       const img = new ThumbnailImage()
       img.src = placeholder('Loading...', '#f0f0f0', '#666')
@@ -79,7 +79,7 @@ export class GridView {
     }))
   }
 
-  destroy() {
+  destroy () {
     this.containerEl.querySelectorAll('img').forEach(img => {
       if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src)
     })

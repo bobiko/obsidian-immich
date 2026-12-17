@@ -10,7 +10,7 @@ export default class CodeblockProcessor {
   note: TFile
   blobUrls: string[] = []
 
-  constructor(plugin: ImmichPlugin, parentEl: HTMLElement, file: TFile, ctx: MarkdownPostProcessorContext) {
+  constructor (plugin: ImmichPlugin, parentEl: HTMLElement, file: TFile, ctx: MarkdownPostProcessorContext) {
     this.plugin = plugin
     this.parentEl = parentEl
     this.note = file
@@ -26,7 +26,7 @@ export default class CodeblockProcessor {
   /**
    * Load and render Immich memories for the note's date (front matter), otherwise today's date.
    */
-  async loadImmichMemories() {
+  async loadImmichMemories () {
     const loadingEl = this.parentEl.createEl('div', { cls: 'immich-codeblock-loading' })
     loadingEl.createEl('p', { text: 'Ładowanie wspomnień z Immich...' })
 
@@ -57,7 +57,7 @@ export default class CodeblockProcessor {
     }
   }
 
-  async loadThumbnail(img: HTMLImageElement, item: ImmichMediaItem) {
+  async loadThumbnail (img: HTMLImageElement, item: ImmichMediaItem) {
     try {
       const blobUrl = URL.createObjectURL(new Blob([await this.plugin.photosApi.getThumbnail(item.id)]))
       this.blobUrls.push(blobUrl)
