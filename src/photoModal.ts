@@ -12,36 +12,126 @@ import { renderMarkdownTemplate } from './markdownTemplate'
 import { ImmichMediaItem } from './photosApi'
 
 /**
- * Large preview of one photo, loaded from Immich into memory only (nothing is saved to the vault)
+ * Large preview of gallery photos, loaded from Immich into memory only (nothing is saved to the vault)
  */
 export class PhotoPreviewModal extends Modal {
   plugin: ImmichPlugin
-  item: ImmichMediaItem
-  blobUrl?: string
+  items: ImmichMediaItem[]
+  index: number
+  private blobUrl?: string
+  private requestId = 0
+  private closed = false
+  private dateEl?: HTMLElement
+  private counterEl?: HTMLElement
+  private imgEl?: HTMLImageElement
+  private prevBtn?: HTMLButtonElement
+  private nextBtn?: HTMLButtonElement
 
-  constructor (app: App, plugin: ImmichPlugin, item: ImmichMediaItem) {
+  constructor (app: App, plugin: ImmichPlugin, items: ImmichMediaItem[], index: number) {
     super(app)
     this.plugin = plugin
-    this.item = item
+    this.items = items
+    this.index = Math.max(0, Math.min(index, items.length - 1))
+
+    this.scope.register([], 'ArrowLeft', () => {
+      this.navigate(-1)
+      return false
+    })
+    this.scope.register([], 'ArrowRight', () => {
+      this.navigate(1)
+      return false
+    })
   }
 
-  async onOpen () {
+  onOpen () {
+    this.closed = false
     this.modalEl.addClass('immich-preview-modal')
-    this.titleEl.setText(moment(this.item.takenAt).format('YYYY-MM-DD HH:mm'))
-    const img = this.contentEl.createEl('img', { cls: 'immich-preview-img', attr: { alt: 'Ładowanie...' } })
+    if (this.items.length === 0) return
+
+    this.titleEl.empty()
+    this.titleEl.addClass('immich-preview-title')
+    this.dateEl = this.titleEl.createSpan({ cls: 'immich-preview-date' })
+    this.counterEl = this.titleEl.createSpan({ cls: 'immich-preview-counter' })
+
+    const stage = this.contentEl.createDiv('immich-preview-stage')
+    this.prevBtn = stage.createEl('button', {
+      text: '‹',
+      cls: 'immich-preview-nav immich-preview-prev',
+      attr: { type: 'button', 'aria-label': 'Poprzednie zdjęcie' }
+    })
+    this.prevBtn.addEventListener('click', () => this.navigate(-1))
+
+    const frame = stage.createDiv('immich-preview-frame')
+    this.imgEl = frame.createEl('img', { cls: 'immich-preview-img', attr: { alt: 'Ładowanie...' } })
+
+    this.nextBtn = stage.createEl('button', {
+      text: '›',
+      cls: 'immich-preview-nav immich-preview-next',
+      attr: { type: 'button', 'aria-label': 'Następne zdjęcie' }
+    })
+    this.nextBtn.addEventListener('click', () => this.navigate(1))
+
     this.contentEl.createEl('button', { text: 'Otwórz w Immich', cls: 'mod-cta immich-preview-open' })
-      .addEventListener('click', () => window.open(this.item.webUrl))
+      .addEventListener('click', () => {
+        const current = this.items[this.index]
+        if (current) window.open(current.webUrl)
+      })
+
+    this.renderCurrent()
+  }
+
+  private navigate (delta: number) {
+    const next = this.index + delta
+    if (next < 0 || next >= this.items.length) return
+    this.index = next
+    this.renderCurrent()
+  }
+
+  private revokeBlobUrl () {
+    if (this.blobUrl) {
+      URL.revokeObjectURL(this.blobUrl)
+      this.blobUrl = undefined
+    }
+  }
+
+  private async renderCurrent () {
+    const item = this.items[this.index]
+    if (!item || !this.imgEl || !this.dateEl || !this.counterEl || !this.prevBtn || !this.nextBtn) return
+
+    const reqId = ++this.requestId
+    const formattedDate = moment(item.takenAt).format('YYYY-MM-DD HH:mm')
+    this.dateEl.setText(formattedDate)
+    this.counterEl.setText(`${this.index + 1} / ${this.items.length}`)
+    this.prevBtn.disabled = this.index <= 0
+    this.nextBtn.disabled = this.index >= this.items.length - 1
+
+    this.revokeBlobUrl()
+    this.imgEl.removeAttribute('src')
+    this.imgEl.alt = 'Ładowanie...'
+    this.imgEl.addClass('immich-preview-loading')
+
     try {
-      this.blobUrl = URL.createObjectURL(new Blob([await this.plugin.photosApi.getThumbnail(this.item.id, 'preview')]))
-      img.src = this.blobUrl
+      const data = await this.plugin.photosApi.getThumbnail(item.id, 'preview')
+      if (this.closed || reqId !== this.requestId) return
+      const url = URL.createObjectURL(new Blob([data]))
+      this.revokeBlobUrl()
+      this.blobUrl = url
+      this.imgEl.removeClass('immich-preview-loading')
+      this.imgEl.alt = formattedDate
+      this.imgEl.src = url
     } catch (e) {
+      if (this.closed || reqId !== this.requestId) return
       console.error('[Immich] Preview error:', e)
-      img.alt = 'Nie udało się wczytać podglądu: ' + (e as Error).message
+      this.imgEl.removeClass('immich-preview-loading')
+      this.imgEl.alt = 'Nie udało się wczytać podglądu: ' + (e as Error).message
     }
   }
 
   onClose () {
-    if (this.blobUrl) URL.revokeObjectURL(this.blobUrl)
+    this.closed = true
+    this.requestId++
+    this.revokeBlobUrl()
+    this.titleEl.empty()
     this.contentEl.empty()
   }
 }

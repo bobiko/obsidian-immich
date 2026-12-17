@@ -39,14 +39,18 @@ export default class CodeblockProcessor {
         return
       }
 
+      const groups = groupByYear(items)
+      const orderedItems = groups.flatMap(([, yearItems]) => yearItems)
       const loads: Promise<void>[] = []
-      for (const [year, yearItems] of groupByYear(items)) {
+      let index = 0
+      for (const [year, yearItems] of groups) {
         const yearSection = this.parentEl.createDiv('immich-year-section')
         yearSection.createEl('h4', { text: yearLabel(year), cls: 'immich-year-header' })
         const gridDiv = yearSection.createDiv('immich-codeblock-grid')
-        for (const item of yearItems) {
+        for (let i = 0; i < yearItems.length; i++) {
+          const itemIndex = index++
           const img = gridDiv.createDiv('immich-codeblock-img-wrapper').createEl('img', { cls: 'immich-codeblock-img' })
-          loads.push(this.loadThumbnail(img, item))
+          loads.push(this.loadThumbnail(img, orderedItems, itemIndex))
         }
       }
       await Promise.all(loads)
@@ -57,13 +61,14 @@ export default class CodeblockProcessor {
     }
   }
 
-  async loadThumbnail (img: HTMLImageElement, item: ImmichMediaItem) {
+  async loadThumbnail (img: HTMLImageElement, items: ImmichMediaItem[], index: number) {
+    const item = items[index]
     try {
       const blobUrl = URL.createObjectURL(new Blob([await this.plugin.photosApi.getThumbnail(item.id)]))
       this.blobUrls.push(blobUrl)
       img.src = blobUrl
       img.style.cursor = 'pointer'
-      img.onclick = () => new PhotoPreviewModal(this.plugin.app, this.plugin, item).open()
+      img.onclick = () => new PhotoPreviewModal(this.plugin.app, this.plugin, items, index).open()
     } catch (e) {
       console.error('[Immich] Thumbnail error:', e)
       img.alt = 'Błąd miniatury'
