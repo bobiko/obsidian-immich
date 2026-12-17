@@ -160,7 +160,7 @@ export class ImmichSettingTab extends PluginSettingTab {
         const ul = setting.descEl.createEl('ul')
         ul.createEl('li').setText('local_thumbnail_link - The path to the locally saved thumbnail image')
         ul.createEl('li').setText('immich_photo_url - Link to the photo in the Immich web app (remote URL if set)')
-        ul.createEl('li').setText('immich_photo_desc - The description/caption from Immich')
+        ul.createEl('li').setText('immich_photo_desc - Always empty (kept so existing templates keep working)')
         ul.createEl('li').setText('taken_date - The date the photo was taken')
         ul.createEl('li').setText('immich_base_url - Advanced variable, Immich API base URL used')
         ul.createEl('li').setText('immich_photo_id - Advanced variable, Immich asset ID')
