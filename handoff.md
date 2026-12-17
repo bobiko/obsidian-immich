@@ -4,7 +4,7 @@
 
 - Wersja `2.1.0` (tag `2.1.0`) na `main`, wypchnięta na Forgejo (`forgejo` = `ssh://git@192.168.8.132/bobiko/obsidian-immich.git`, repo prywatne). GitHub (`origin`) nieaktualizowany od `cb8db3a`.
 - Deploy do vaulta `~/sync/obsidian` zrobiony 2026-12-17 23:15. Kopia poprzedniej wersji (1.0.0): `~/backups/obsidian-immich/plugin-20261217-pre-2.1.0/` (powrót: skopiować 3 pliki do `.obsidian/plugins/immich/` i przeładować wtyczkę).
-- Do sprawdzenia w Obsidianie przez Jakuba: notatka z datą 2024-03-10 (serwer zwraca 11 zdjęć), galeria `immichMemories`, okno wstawiania, podgląd ze strzałkami.
+- Jakub przetestował 2.1.0 w Obsidianie 2026-12-17: działa. Zmiany opisane w `CHANGELOG.md`.
 
 ## Zmiany w 2.1.0
 
